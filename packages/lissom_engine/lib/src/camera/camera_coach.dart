@@ -147,6 +147,7 @@ final class CameraCoachState {
     required this.setupIssue,
     required this.inPose,
     required this.heldSeconds,
+    required this.longestHoldSeconds,
     required this.targetSeconds,
     this.speak,
   });
@@ -158,7 +159,13 @@ final class CameraCoachState {
 
   /// Whether the last window is in the expected pose.
   final bool inPose;
+
+  /// All time held in the pose, across interruptions.
   final double heldSeconds;
+
+  /// The longest part of [heldSeconds] without an interruption longer than
+  /// [CameraCoach.maxGapUs].
+  final double longestHoldSeconds;
   final int targetSeconds;
 
   /// A correction to say now (at most one per state, already rate-limited).
@@ -178,6 +185,10 @@ final class CameraCoach {
         perCodeCooldownUs: (catalog.cooldownSeconds * 1e6).round(),
       );
 
+  /// The longest pause between two frames, or out of the pose, that does not
+  /// break a hold. Time without frames beyond it is never counted.
+  static const int maxGapUs = 500000;
+
   final CameraPoseCatalog catalog;
   final CameraPoseSpec pose;
   final CameraFeatureWindow _window;
@@ -190,12 +201,27 @@ final class CameraCoach {
   int? _inPoseSinceUs;
   int? _lastUs;
   double _held = 0;
+  double _run = 0;
+  double _longest = 0;
+  int? _lastHeldUs;
+
+  // Body side: summed over the first stable setup frames, then kept until
+  // the setup is lost.
+  double _leftLead = 0;
+  bool? _nearLeft;
 
   CameraCoachPhase get phase => _phase;
 
   CameraCoachState add(PoseFrame? frame, FrameSize size, int tUs) {
     final int dtUs = _lastUs == null ? 0 : math.max(0, tUs - _lastUs!);
     _lastUs = tUs;
+    final bool gap = dtUs > maxGapUs;
+    if (gap) {
+      // Nothing was seen: nothing before the gap confirms anything after it.
+      _window.clear();
+      _inPoseSinceUs = null;
+      _setupOkSinceUs = null;
+    }
     final CameraSetupIssue? issue = cameraSetupIssue(
       frame,
       size,
@@ -206,7 +232,10 @@ final class CameraCoach {
 
     if (issue == null) {
       _setupBadSinceUs = null;
+      if (_setupOkSinceUs == null) _leftLead = 0;
       _setupOkSinceUs ??= tUs;
+      _leftLead += cameraLeftSideLead(frame!);
+      if (tUs - _setupOkSinceUs! >= stableUs) _nearLeft ??= _leftLead >= 0;
     } else {
       _setupOkSinceUs = null;
       _setupBadSinceUs ??= tUs;
@@ -222,16 +251,26 @@ final class CameraCoach {
       }
     } else if (_setupBadSinceUs != null &&
         tUs - _setupBadSinceUs! >= stableUs) {
-      // Lost the view for a while: back to setup. The held time is kept.
+      // Lost the view for a while. The side is chosen again once the setup
+      // is back; a person who left goes back to setup. The held time is kept.
       _window.clear();
       _inPoseSinceUs = null;
-      _phase = _held > 0 ? CameraCoachPhase.holding : CameraCoachPhase.setup;
+      _nearLeft = null;
+      _phase = _held > 0 && issue != CameraSetupIssue.noPerson
+          ? CameraCoachPhase.holding
+          : CameraCoachPhase.setup;
       if (_phase == CameraCoachPhase.setup) return _state(issue, false);
     }
 
     _window.add(
       tUs,
-      issue == null && frame != null ? cameraFrameFeatures(frame, size) : null,
+      issue == null && frame != null
+          ? cameraFrameFeatures(
+              frame,
+              size,
+              nearLeft: _nearLeft ?? _leftLead >= 0,
+            )
+          : null,
     );
     final Map<String, double>? w = _window.median();
     final bool inPose = issue == null && pose.inPose(w);
@@ -250,7 +289,16 @@ final class CameraCoach {
     }
 
     // Holding: time counts only while the pose holds.
-    if (inPose) _held += dtUs / 1e6;
+    if (inPose) {
+      if (_lastHeldUs == null || tUs - _lastHeldUs! > maxGapUs) _run = 0;
+      _lastHeldUs = tUs;
+      if (!gap) {
+        final double add = math.min(dtUs / 1e6, pose.holdSeconds - _held);
+        _held += add;
+        _run += add;
+        _longest = math.max(_longest, _run);
+      }
+    }
     if (_held >= pose.holdSeconds) {
       _held = pose.holdSeconds.toDouble();
       _phase = CameraCoachPhase.done;
@@ -285,6 +333,7 @@ final class CameraCoach {
     setupIssue: issue,
     inPose: inPose,
     heldSeconds: _held,
+    longestHoldSeconds: _longest,
     targetSeconds: pose.holdSeconds,
     speak: speak,
   );

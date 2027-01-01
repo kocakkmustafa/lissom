@@ -11,6 +11,42 @@ CameraPoseCatalog _catalog() => CameraPoseCatalog.parse(
   File('../../config/yoga/camera-poses.v1.json').readAsStringSync(),
 );
 
+/// The same figure with the right leg held straight out in front: only a
+/// reading taken from the right side sees a thigh far from vertical.
+/// [rightSeen] above [leftSeen] makes the right side the better visible one.
+PoseFrame _twoSided(int tUs, {double leftSeen = 0.95, double rightSeen = 0.8}) {
+  final PoseFrame f = sideFigure(tUs: tUs);
+  const Set<int> left = <int>{Lm.leftShoulder, Lm.leftHip, Lm.leftKnee};
+  const Set<int> right = <int>{Lm.rightShoulder, Lm.rightHip, Lm.rightKnee};
+  (double, double) at(int i) {
+    if (i == Lm.rightKnee) return (f[i].x + 0.22, f[Lm.rightHip].y + 0.165);
+    if (i == Lm.rightAnkle) return (f[i].x + 0.44, f[Lm.rightHip].y + 0.33);
+    return (f[i].x, f[i].y);
+  }
+
+  return PoseFrame(
+    tUs: tUs,
+    landmarks: <PoseLandmark>[
+      for (int i = 0; i < Lm.count; i++)
+        PoseLandmark(
+          at(i).$1,
+          at(i).$2,
+          0,
+          left.contains(i) || i == Lm.leftAnkle
+              ? leftSeen
+              : right.contains(i) || i == Lm.rightAnkle
+              ? rightSeen
+              : 0.95,
+        ),
+    ],
+  );
+}
+
+CameraCoach _mountain() {
+  final CameraPoseCatalog cat = _catalog();
+  return CameraCoach(catalog: cat, pose: cat.pose('mountain')!);
+}
+
 /// Feeds [seconds] of 30 fps frames from [make] and returns every state.
 List<CameraCoachState> _run(
   CameraCoach coach,
@@ -216,5 +252,116 @@ void main() {
       contains('mountain'),
     );
     expect(cat.posesForLesson('lissom.hatha.foundations', 'h31'), isEmpty);
+  });
+
+  test('the side chosen at setup is kept while visibility flickers', () {
+    final CameraCoach coach = _mountain();
+    _run(coach, 5, _twoSided);
+    final List<CameraCoachState> out = _run(
+      coach,
+      4,
+      (int t) => t ~/ 33333 % 6 == 0
+          ? _twoSided(t)
+          : _twoSided(t, leftSeen: 0.8, rightSeen: 0.95),
+      startUs: 5000000,
+    );
+    expect(out.every((CameraCoachState x) => x.inPose), isTrue);
+  });
+
+  test('the side is chosen again after the setup is lost', () {
+    final CameraCoach coach = _mountain();
+    _run(coach, 5, _twoSided);
+    for (int i = 0; i < 90; i++) {
+      coach.add(null, kPortrait, 5000000 + i * 33333);
+    }
+    // Now the other (straight-out) side is the visible one: not mountain.
+    final List<CameraCoachState> back = _run(
+      coach,
+      6,
+      (int t) => _twoSided(t, leftSeen: 0.8, rightSeen: 0.95),
+      startUs: 8000000,
+    );
+    expect(back.last.inPose, isFalse);
+  });
+
+  test('a mirrored figure is coached like the original', () {
+    PoseFrame mirrored(int t) {
+      final PoseFrame f = _twoSided(t);
+      return PoseFrame(
+        tUs: t,
+        landmarks: <PoseLandmark>[
+          for (int i = 0; i < Lm.count; i++)
+            PoseLandmark(1 - f[i].x, f[i].y, 0, f.visibility(i)),
+        ],
+      );
+    }
+
+    final List<CameraCoachState> s = _run(_mountain(), 8, mirrored);
+    expect(s.last.phase, CameraCoachPhase.holding);
+    expect(s.last.inPose, isTrue);
+  });
+
+  test('time without frames is not counted', () {
+    final CameraCoach coach = _mountain();
+    final double before = _run(
+      coach,
+      6,
+      (int t) => sideFigure(tUs: t),
+    ).last.heldSeconds;
+    final double after = coach
+        .add(sideFigure(tUs: 6800000), kPortrait, 6800000)
+        .heldSeconds;
+    expect(after, before);
+  });
+
+  test('a lost view returns to setup and keeps the held time', () {
+    final CameraCoach coach = _mountain();
+    final double held = _run(
+      coach,
+      8,
+      (int t) => sideFigure(tUs: t),
+    ).last.heldSeconds;
+    late CameraCoachState lost;
+    for (int i = 0; i < 60; i++) {
+      lost = coach.add(null, kPortrait, 8000000 + i * 33333);
+    }
+    expect(lost.phase, CameraCoachPhase.setup);
+    expect(lost.heldSeconds, held);
+  });
+
+  test('two holds around a gap are not one unbroken hold', () {
+    // Confirm the pose first, then 10 s with a 2 s gap in the middle.
+    final CameraCoach coach = _mountain();
+    final double before = _run(
+      coach,
+      4,
+      (int t) => sideFigure(tUs: t),
+    ).last.heldSeconds;
+    _run(coach, 4, (int t) => sideFigure(tUs: t), startUs: 4000000);
+    for (int i = 0; i < 60; i++) {
+      coach.add(null, kPortrait, 8000000 + i * 33333);
+    }
+    final CameraCoachState end = _run(
+      coach,
+      4,
+      (int t) => sideFigure(tUs: t),
+      startUs: 10000000,
+    ).last;
+    expect(end.heldSeconds - before, lessThanOrEqualTo(8));
+    expect(end.longestHoldSeconds, lessThan(end.heldSeconds));
+    expect(end.longestHoldSeconds, greaterThanOrEqualTo(before));
+  });
+
+  test('a single bad frame does not break the hold', () {
+    final CameraCoach coach = _mountain();
+    _run(coach, 6, (int t) => sideFigure(tUs: t));
+    coach.add(null, kPortrait, 6000000);
+    final CameraCoachState s = _run(
+      coach,
+      2,
+      (int t) => sideFigure(tUs: t),
+      startUs: 6033333,
+    ).last;
+    expect(s.longestHoldSeconds, closeTo(s.heldSeconds, 0.001));
   });
 }

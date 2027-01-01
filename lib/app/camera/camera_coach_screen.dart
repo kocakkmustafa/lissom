@@ -57,6 +57,8 @@ class _CameraCoachScreenState extends State<CameraCoachScreen>
   CameraCoachState? _state;
   LiveSessionState? _sourceState;
   PoseFrame? _frame;
+  // Time of the newest event, for a source that gives no-person frames none.
+  int _clockUs = 0;
   // The bridge delivers portrait frames (Core motion_camera contract).
   FrameSize _size = const FrameSize(720, 1280);
   CameraCorrection? _lastSaid;
@@ -101,13 +103,14 @@ class _CameraCoachScreenState extends State<CameraCoachScreen>
     switch (e) {
       case SourceStateEvent(state: final LiveSessionState s):
         if (s is NoPersonDetected) {
-          final int t = (_frame?.tUs ?? 0) + 33333;
-          _apply(_coach.add(null, _size, t), null);
+          _clockUs = s.tUs ?? _clockUs + 33333;
+          _apply(_coach.add(null, _size, _clockUs), null);
         } else {
           setState(() => _sourceState = s);
         }
       case SourceFrameEvent(frame: final PoseFrame f, size: final FrameSize z):
         _size = z;
+        _clockUs = f.tUs;
         _apply(_coach.add(f, z, f.tUs), f);
     }
   }
@@ -144,6 +147,7 @@ class _CameraCoachScreenState extends State<CameraCoachScreen>
     setState(() {
       _paused = false;
       _frame = null;
+      _clockUs = 0;
       _state = null;
       _sourceState = null;
       _coach = CameraCoach(catalog: widget.catalog, pose: widget.pose);
@@ -293,7 +297,8 @@ class _CameraCoachScreenState extends State<CameraCoachScreen>
       );
     }
     if (s != null &&
-        (s.phase == CameraCoachPhase.holding ||
+        (s.heldSeconds > 0 ||
+            s.phase == CameraCoachPhase.holding ||
             s.phase == CameraCoachPhase.done)) {
       status.add(const SizedBox(height: 8));
       status.add(
@@ -310,6 +315,25 @@ class _CameraCoachScreenState extends State<CameraCoachScreen>
           key: const Key('camera.coach.timer'),
         ),
       );
+      // Only once the hold was broken: before that both numbers are one.
+      if (s.longestHoldSeconds.floor() < s.heldSeconds.floor()) {
+        status.add(
+          Text(
+            localeTemplate(
+              context,
+              'Longest unbroken hold: {seconds} seconds',
+              'Aralıksız en uzun tutuş: {seconds} saniye',
+              <String, Object>{
+                'seconds': localizedInteger(
+                  context,
+                  s.longestHoldSeconds.floor(),
+                ),
+              },
+            ),
+            key: const Key('camera.coach.longest'),
+          ),
+        );
+      }
     }
     final CameraCorrection? said = _lastSaid;
     return Scaffold(
