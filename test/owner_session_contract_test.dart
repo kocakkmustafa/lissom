@@ -38,6 +38,7 @@ Map<String, dynamic> _sessionBody(String id, {String token = 'fixture-a'}) => {
 Map<String, dynamic> _userBody(String id) => {
   'id': id,
   'aud': 'authenticated',
+  'email': 'fixture@fixture.invalid',
   'created_at': '2026-10-02T00:00:00Z',
   'app_metadata': <String, dynamic>{},
 };
@@ -91,6 +92,8 @@ final class _Fixture {
     supabase: client,
     app: MotionApp.lissom,
     emailRedirectTo: kLissomAuthRedirect,
+    passwordProof: ({required email, required password}) async =>
+        password == _password ? _alice : null,
   );
 
   MotionAccountRuntime runtime(LissomOwnerRegistry owners) =>
@@ -113,6 +116,8 @@ final class _DialogAccount extends MotionAccountClient {
         emailRedirectTo: kLissomAuthRedirect,
       );
   int dispatches = 0;
+  @override
+  Future<void> confirmPassword(String password) async {}
   @override
   Future<Map<String, dynamic>?> loadProfile() async => null;
   @override
@@ -205,11 +210,19 @@ Future<void> _mount(
   await tester.pumpAndSettle();
 }
 
+const String _password = 'fixture-password';
+
 Future<void> _openDeletion(WidgetTester tester) async {
-  await tester.ensureVisible(find.text('Delete Motion account'));
-  await tester.tap(find.text('Delete Motion account'));
+  await tester.ensureVisible(find.text('Delete Yula Lab account'));
+  await tester.tap(find.text('Delete Yula Lab account'));
   await tester.pumpAndSettle();
+  await tester.enterText(_dialogPassword, _password);
 }
+
+final Finder _dialogPassword = find.descendant(
+  of: find.byType(AlertDialog),
+  matching: find.byType(TextField),
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -628,12 +641,45 @@ void main() {
         _json({'message': 'fixture verification unavailable'}, status: 500),
       );
       await error;
+      // Core 0.9.0: a check with no answer keeps the person confirmed earlier
+      // in this run accepted, also with the replaced Session.
+      expect(runtime.phase.value, MotionIdentityPhase.verified);
+      expect(runtime.userId.value, _alice);
+      expect(runtime.isCurrentSessionVerified, isTrue);
+      // A real refusal of the same Session closes the account.
+      f.verify = () async =>
+          _json({'message': 'fixture session revoked'}, status: 403);
+      await expectLater(runtime.refreshIdentity(), throwsA(anything));
       expect(runtime.phase.value, MotionIdentityPhase.unavailable);
+      expect(runtime.isCurrentSessionVerified, isFalse);
       runtime.dispose();
       owners.dispose();
       await f.client.dispose();
     },
   );
+
+  test('the epoch wrapper asks the wrapped account for the password', () async {
+    final f = _Fixture();
+    final owners = LissomOwnerRegistry(canonicalSupportDirectory: root);
+    await owners.initialize();
+    owners.openScope(_alice);
+    addTearDown(() async {
+      owners.dispose();
+      await f.client.dispose();
+    });
+    await f.client.auth.setInitialSession(_session(_alice));
+    final wrapper = LissomEpochAccountClient(
+      account: f.account,
+      registry: owners,
+      ticket: owners.captureTicket(_alice),
+    );
+    await wrapper.confirmPassword(_password);
+    await expectLater(
+      wrapper.confirmPassword('wrong-password'),
+      throwsA(isA<MotionPasswordRefused>()),
+    );
+    expect(f.deletions, 0);
+  });
 
   testWidgets(
     'same actual Session with rebuilt wrapper dispatches the opening wrapper and cleanup',

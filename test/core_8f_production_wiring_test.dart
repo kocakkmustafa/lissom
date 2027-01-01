@@ -22,9 +22,9 @@ const _ownerProbeKey = ValueKey<String>('wiring:owner:41');
 const _accountPageKey = ValueKey<String>('wiring:account:41');
 const _draftName = 'Retained across EN TR AR';
 const _copy = <String, (String, String, String)>{
-  'en': ('Motion account', 'Display name', 'Lissom membership'),
-  'tr': ('Motion hesabı', 'Görünen ad', 'Lissom üyeliği'),
-  'ar': ('حساب Motion', 'الاسم المعروض', 'عضوية Lissom'),
+  'en': ('Yula Lab account', 'Display name', 'Lissom membership'),
+  'tr': ('Yula Lab hesabı', 'Görünen ad', 'Lissom üyeliği'),
+  'ar': ('حساب Yula Lab', 'الاسم المعروض', 'عضوية Lissom'),
 };
 
 final class _MemoryPreference implements LocalePreferenceStore {

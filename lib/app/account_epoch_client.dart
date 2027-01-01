@@ -70,6 +70,12 @@ final class LissomEpochAccountClient extends MotionAccountClient {
   @override
   Future<bool> hasActiveMembership() => _account.hasActiveMembership();
 
+  // The page asks for the password before a deletion; the proof belongs to the
+  // wrapped account. A deletion after it is still checked against the ticket.
+  @override
+  Future<void> confirmPassword(String password) =>
+      _account.confirmPassword(password);
+
   @override
   Future<void> deleteCommonAccount({
     Future<void> Function(String userId)? afterRemoteDelete,

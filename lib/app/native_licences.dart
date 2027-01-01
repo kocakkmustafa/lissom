@@ -5,8 +5,8 @@ import 'package:flutter/services.dart';
 /// Flutter's automatic licence collection does not see them. Their Apache-2.0
 /// notices are registered here so the in-app licence page is complete.
 ///
-/// iOS: MediaPipeTasksVision 0.10.21 (CocoaPods). Android: MediaPipe
-/// tasks-vision 0.10.29 and AndroidX CameraX 1.5.3 (Gradle).
+/// iOS: MediaPipeTasksVision 0.10.33 (CocoaPods). Android: MediaPipe
+/// tasks-vision 0.10.35 and AndroidX CameraX 1.5.3 (Gradle).
 const List<String> kNativeLicensedPackages = <String>[
   'MediaPipe Tasks Vision',
   'AndroidX CameraX',

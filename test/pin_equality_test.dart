@@ -39,11 +39,13 @@ import 'package:flutter_test/flutter_test.dart';
 /// email guard on reset/resend; R4.3 Motion+ benefit text without "live
 /// practice"), 2026-10-29; then the membership title brand spelling
 /// (2a00796) and motion_camera 0.4.0 optional preview texture (4145a04,
-/// core PR #15, 2026-11-05 — awaiting founder merge). motion_core stays
-/// 0.13.0. This anchor is independent of the tested lock.
-const String kSealedRef = '4145a04c6f77bc5000bccd41741e6f6d9337b821';
+/// core PR #15). Moved 2027-01-01 to the core main commit 663af46 (all checks
+/// green): motion_account 0.9.0, motion_camera 0.4.1 (MediaPipe Tasks 0.10.33
+/// on iOS, 0.10.35 on Android). motion_core stays 0.13.0. This anchor is
+/// independent of the tested lock.
+const String kSealedRef = '663af469c2ea125b2ef1cb37b50062bb560ceb33';
 const String kSealedCoreVersion = '0.13.0';
-const String kSealedCameraVersion = '0.4.0';
+const String kSealedCameraVersion = '0.4.1';
 
 /// Bir git paketinin kilit kaydı.
 final class _LockEntry {
@@ -88,7 +90,7 @@ _LockEntry _readLock(String lock, String pkg) {
   return _LockEntry(ref, resolved, version, source);
 }
 
-const currentMotionSha = '4145a04c6f77bc5000bccd41741e6f6d9337b821';
+const currentMotionSha = '663af469c2ea125b2ef1cb37b50062bb560ceb33';
 
 bool hasLocalMotionOverrides([String? source]) {
   final file = File('pubspec_overrides.yaml');

@@ -1,5 +1,5 @@
 // EXTERNAL DRAFT / COMPILE, FORMAT, ANALYZER AND SDK TESTS UNRUN.
-// Target: public Core 4145a04c6f77bc5000bccd41741e6f6d9337b821 only.
+// Target: public Core 663af469c2ea125b2ef1cb37b50062bb560ceb33 only.
 // Real Core delegates/pages/gate; only account/runtime IO is a public fixture.
 import 'dart:async';
 
@@ -19,25 +19,25 @@ const _accountKey = Key('core8f.open.account');
 // Independent literal expectations transcribed from immutable d69, not produced
 // by the implementation being tested. These are not fake localizations.
 const _copy = <String, (String, String)>{
-  'en': ('Motion account', 'Lissom membership'),
-  'tr': ('Motion hesabı', 'Lissom üyeliği'),
-  'es-419': ('Cuenta de Motion', 'Membresía de Lissom'),
-  'pt-BR': ('Conta Motion', 'Assinatura do Lissom'),
-  'de': ('Motion-Konto', 'Lissom-Mitgliedschaft'),
-  'fr': ('Compte Motion', 'Abonnement Lissom'),
-  'ja': ('Motionアカウント', 'Lissomのメンバーシップ'),
-  'ar': ('حساب Motion', 'عضوية Lissom'),
-  'it': ('Account Motion', 'Abbonamento Lissom'),
-  'ko': ('Motion 계정', 'Lissom 멤버십'),
-  'id': ('Akun Motion', 'Keanggotaan Lissom'),
-  'pl': ('Konto Motion', 'Członkostwo w Lissom'),
-  'hi': ('Motion खाता', 'Lissom सदस्यता'),
-  'zh-Hans': ('Motion 账户', 'Lissom 会员'),
+  'en': ('Yula Lab account', 'Lissom membership'),
+  'tr': ('Yula Lab hesabı', 'Lissom üyeliği'),
+  'es-419': ('Cuenta de Yula Lab', 'Membresía de Lissom'),
+  'pt-BR': ('Conta Yula Lab', 'Assinatura do Lissom'),
+  'de': ('Yula Lab-Konto', 'Lissom-Mitgliedschaft'),
+  'fr': ('Compte Yula Lab', 'Abonnement Lissom'),
+  'ja': ('Yula Labアカウント', 'Lissomのメンバーシップ'),
+  'ar': ('حساب Yula Lab', 'عضوية Lissom'),
+  'it': ('Account Yula Lab', 'Abbonamento Lissom'),
+  'ko': ('Yula Lab 계정', 'Lissom 멤버십'),
+  'id': ('Akun Yula Lab', 'Keanggotaan Lissom'),
+  'pl': ('Konto Yula Lab', 'Członkostwo w Lissom'),
+  'hi': ('Yula Lab खाता', 'Lissom सदस्यता'),
+  'zh-Hans': ('Yula Lab 账户', 'Lissom 会员'),
 };
 const _deleteEnglish =
-    'This deletes your shared account and access in all five apps, then erases local history in this app. Cancel any store subscription separately in your Apple or Google account.';
+    'This deletes your Yula Lab account and your access in every Yula Lab app that uses it, then erases local history in this app. Cancel any store subscription separately in your Apple or Google account.';
 const _deleteArabic =
-    'سيؤدي هذا إلى حذف حسابك المشترك وحقوق الوصول في التطبيقات الخمسة، ثم مسح السجل المحلي لهذا التطبيق. يجب إلغاء أي اشتراك في المتجر بشكل منفصل من حساب Apple أو Google.';
+    'سيؤدي هذا إلى حذف حسابك في Yula Lab وحقوق وصولك إلى جميع تطبيقات Yula Lab التي تستخدمه، ثم مسح السجل المحلي لهذا التطبيق. يجب إلغاء أي اشتراك في المتجر بشكل منفصل من حساب Apple أو Google.';
 
 final class _MemoryPreference implements LocalePreferenceStore {
   _MemoryPreference(this.value);
@@ -607,11 +607,11 @@ void main() {
         tester,
         () =>
             find.byType(MotionAccountPage).evaluate().length == 1 &&
-            find.text('Delete Motion account').evaluate().length == 1,
+            find.text('Delete Yula Lab account').evaluate().length == 1,
         'Mount the real public account page using only in-memory account IO.',
       );
-      await tester.ensureVisible(find.text('Delete Motion account'));
-      await tester.tap(find.text('Delete Motion account'));
+      await tester.ensureVisible(find.text('Delete Yula Lab account'));
+      await tester.tap(find.text('Delete Yula Lab account'));
       await _pumpUntil(
         tester,
         () => find.text(_deleteEnglish).evaluate().length == 1,
