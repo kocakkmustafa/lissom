@@ -18,7 +18,7 @@
 | Katman | Seçim | Lisans |
 |---|---|---|
 | Poz modeli | MediaPipe Pose Landmarker Full `pose_landmarker_full.v1.task` (sha256 `5134a3aa…`, mevcut pin) | Apache-2.0 |
-| Kamera köprüsü | Motion Core `motion_camera` 0.4.0 (pin `4145a04`, önizleme texture'ı; core PR #15) | kendi kodumuz |
+| Kamera köprüsü | Motion Core `motion_camera` 0.4.1 (pin `663af46`, önizleme texture'ı; iOS MediaPipe Tasks 0.10.33, Android 0.10.35) | kendi kodumuz |
 | Ayna | Koç ekranında: aynı `motion_camera` oturumunun texture'ı + üstünde iskelet ve dikey referans çizgisi (tek kamera). Ayrı ayna ekranı: Flutter `camera` 0.12.2, yalnız önizleme (Ostinato K8 yöntemi) | BSD-3 |
 | Doğrulayıcı | Kural tabanlı: `config/yoga/camera-poses.v1.json` + `lissom_engine/lib/src/camera/` | kendi kodumuz |
 | Ses | Cihazın kendi konuşma motoru (`flutter_tts`) | MIT |

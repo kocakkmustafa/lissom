@@ -107,6 +107,9 @@ final class _Account extends MotionAccountClient {
   }
 
   @override
+  Future<void> confirmPassword(String password) async {}
+
+  @override
   Future<void> deleteCommonAccount({
     Future<void> Function(String userId)? afterRemoteDelete,
   }) async {
@@ -724,9 +727,16 @@ void main() {
       await tester.pumpAndSettle();
       oldRuntime.account.remoteDeletion = Completer<void>();
       oldRuntime.account.deletionSettled = Completer<void>();
-      await tester.ensureVisible(find.text('Delete Motion account'));
-      await tester.tap(find.text('Delete Motion account'));
+      await tester.ensureVisible(find.text('Delete Yula Lab account'));
+      await tester.tap(find.text('Delete Yula Lab account'));
       await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextField),
+        ),
+        'fixture-password',
+      );
       await tester.tap(find.text('Delete account'));
       await tester.pump();
       expect(oldRuntime.account.deleteCalls, 1);
@@ -979,9 +989,16 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Delete Motion account'));
-      await tester.tap(find.text('Delete Motion account'));
+      await tester.ensureVisible(find.text('Delete Yula Lab account'));
+      await tester.tap(find.text('Delete Yula Lab account'));
       await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextField),
+        ),
+        'fixture-password',
+      );
       owners.invalidateTickets(_alice);
       owners.openScope(_alice);
       account.event(AuthChangeEvent.signedIn);

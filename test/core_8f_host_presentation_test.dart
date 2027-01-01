@@ -736,7 +736,7 @@ void main() {
         'After actual successful persistence the same account route must use AR/dark.',
       );
       expectLifetime();
-      expect(find.text('حساب Motion'), findsOneWidget);
+      expect(find.text('حساب Yula Lab'), findsOneWidget);
       expect(
         Directionality.of(tester.element(find.byType(MotionAccountPage))),
         TextDirection.rtl,

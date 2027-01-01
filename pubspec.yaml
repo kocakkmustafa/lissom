@@ -9,7 +9,7 @@ environment:
 dependencies:
   # Runtime verification of the existing pinned model bytes.
   crypto: ^3.0.6
-  supabase_flutter: 2.17.2
+  supabase_flutter: 2.18.5
   flutter:
     sdk: flutter
   flutter_localizations:
@@ -20,7 +20,7 @@ dependencies:
     git:
       url: https://github.com/kocakkmustafa/motion-core.git
       path: packages/motion_account
-      ref: 4145a04c6f77bc5000bccd41741e6f6d9337b821
+      ref: 663af469c2ea125b2ef1cb37b50062bb560ceb33
 
   # Shared paywall-A lesson lock (Core R1). Lissom passes its approved
   # whole-module free counts as `freeLessonLimit`; same immutable pin.
@@ -28,7 +28,7 @@ dependencies:
     git:
       url: https://github.com/kocakkmustafa/motion-core.git
       path: packages/motion_entitlements
-      ref: 4145a04c6f77bc5000bccd41741e6f6d9337b821
+      ref: 663af469c2ea125b2ef1cb37b50062bb560ceb33
 
   # Motor AYRI bir paket ve Flutter'a HİÇ bağımlı değil (M-F-160, JabLab
   # ayrımının aynısı): ölçüm/skorlama mantığı bir widget ağacı olmadan
@@ -44,7 +44,7 @@ dependencies:
     git:
       url: https://github.com/kocakkmustafa/motion-core.git
       path: packages/motion_core
-      ref: 4145a04c6f77bc5000bccd41741e6f6d9337b821
+      ref: 663af469c2ea125b2ef1cb37b50062bb560ceb33
 
   # Bundled content reader/validator contract at the same immutable Core pin.
   # No production manifest or startup wiring is asserted by this dependency.
@@ -52,7 +52,7 @@ dependencies:
     git:
       url: https://github.com/kocakkmustafa/motion-core.git
       path: packages/motion_content
-      ref: 4145a04c6f77bc5000bccd41741e6f6d9337b821
+      ref: 663af469c2ea125b2ef1cb37b50062bb560ceb33
 
   # Offline, packaged lesson demonstrations only. The shipping media catalog
   # remains empty until separately accepted files are available.
@@ -74,7 +74,7 @@ dependencies:
     git:
       url: https://github.com/kocakkmustafa/motion-core.git
       path: packages/motion_camera
-      ref: 4145a04c6f77bc5000bccd41741e6f6d9337b821
+      ref: 663af469c2ea125b2ef1cb37b50062bb560ceb33
 
   # Yalnız uygulama-özel dizini bulmak için. Depo BİÇİMİ çekirdekte
   # (append-only JSONL); kurucusu `File` alıyor, çünkü path_provider
