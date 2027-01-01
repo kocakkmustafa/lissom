@@ -132,7 +132,11 @@ final class PermissionDenied extends LiveSessionState {
 /// bayrak. "Kamera bozuk" ile "kadraja gir" farkı silinmemeli, o yüzden
 /// [SetupFailed]'den AYRI tip.
 final class NoPersonDetected extends LiveSessionState {
-  const NoPersonDetected();
+  const NoPersonDetected({this.tUs});
+
+  /// Timestamp of the frame in which nobody was found, on the same clock as
+  /// `PoseFrame.tUs`; `null` when the source does not know it.
+  final int? tUs;
   @override
   String get userText => 'No one is in frame. Step into the camera view.';
 }

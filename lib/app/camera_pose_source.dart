@@ -157,7 +157,7 @@ final class CameraPoseSource implements StartablePoseSource {
     final PoseFrame? frame = e.pass(BodyOrientation.upright);
     if (frame == null) {
       // MediaPipe kimseyi görmedi — uydurma bir okuma YOK.
-      _emit(const SourceStateEvent(NoPersonDetected()));
+      _emit(SourceStateEvent(NoPersonDetected(tUs: e.tUs)));
       return;
     }
     _emit(SourceFrameEvent(frame, size: size));

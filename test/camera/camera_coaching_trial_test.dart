@@ -150,6 +150,60 @@ void main() {
     expect(find.byKey(const Key('camera.coach.honesty')), findsOneWidget);
   });
 
+  testWidgets('coach: a person who leaves is sent back to setup', (t) async {
+    _tall(t);
+    final CameraPoseCatalog cat = _catalog();
+    await t.pumpWidget(
+      _app(
+        CameraCoachScreen(
+          catalog: cat,
+          pose: cat.pose('mountain')!,
+          sourceFactory: () => FakePoseSource(<PoseSourceEvent>[
+            ..._frames(8),
+            for (int i = 0; i < 60; i++)
+              const SourceStateEvent(NoPersonDetected()),
+          ]),
+          speaker: _Speaker(),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('camera.coach.setup')), findsOneWidget);
+    expect(find.byKey(const Key('camera.coach.setupGuide')), findsOneWidget);
+    expect(find.byKey(const Key('camera.coach.timer')), findsOneWidget);
+  });
+
+  testWidgets('coach: names the longest unbroken hold after a break', (
+    t,
+  ) async {
+    _tall(t);
+    final CameraPoseCatalog cat = _catalog();
+    List<PoseSourceEvent> mountain(
+      int fromUs,
+      double seconds,
+    ) => <PoseSourceEvent>[
+      for (int i = 0; i < (seconds * 30).round(); i++)
+        SourceFrameEvent(sideFigure(tUs: fromUs + i * 33333), size: kPortrait),
+    ];
+    await t.pumpWidget(
+      _app(
+        CameraCoachScreen(
+          catalog: cat,
+          pose: cat.pose('mountain')!,
+          sourceFactory: () => FakePoseSource(<PoseSourceEvent>[
+            ...mountain(0, 8),
+            for (int i = 0; i < 60; i++)
+              SourceStateEvent(NoPersonDetected(tUs: 8000000 + i * 33333)),
+            ...mountain(10000000, 8),
+          ]),
+          speaker: _Speaker(),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('camera.coach.longest')), findsOneWidget);
+  });
+
   testWidgets('coach: says one correction and shows it', (t) async {
     _tall(t);
     final CameraPoseCatalog cat = _catalog();

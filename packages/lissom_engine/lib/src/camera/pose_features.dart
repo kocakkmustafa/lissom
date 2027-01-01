@@ -78,15 +78,37 @@ abstract final class CameraFeature {
   ];
 }
 
+/// How much better the left side of the body is seen than the right
+/// (shoulder, hip, knee and ankle visibility). Zero or more means left.
+double cameraLeftSideLead(PoseFrame frame) {
+  double score(List<int> idx) =>
+      idx.fold(0.0, (double a, int i) => a + frame.visibility(i));
+  return score(const <int>[
+        Lm.leftShoulder,
+        Lm.leftHip,
+        Lm.leftKnee,
+        Lm.leftAnkle,
+      ]) -
+      score(const <int>[
+        Lm.rightShoulder,
+        Lm.rightHip,
+        Lm.rightKnee,
+        Lm.rightAnkle,
+      ]);
+}
+
 /// Computes the features of one frame. Returns `null` when the frame is not
 /// judgeable (shoulders and hips not visible, or the torso too small).
 /// A missing entry in the result means that feature's joints were not
-/// visible; it is never replaced by zero.
+/// visible; it is never replaced by zero. [nearLeft] keeps one body side for
+/// the features read from a single side; without it the better seen side of
+/// this frame is used.
 Map<String, double>? cameraFrameFeatures(
   PoseFrame raw,
   FrameSize size, {
   double minVisibility = 0.5,
   double pairVisibility = 0.3,
+  bool? nearLeft,
 }) {
   for (final int i in const <int>[
     Lm.leftShoulder,
@@ -132,27 +154,13 @@ Map<String, double>? cameraFrameFeatures(
       ? -1
       : 0;
 
-  double sideScore(List<int> idx) =>
-      idx.fold(0.0, (double a, int i) => a + f.visibility(i));
-  final bool nearLeft =
-      sideScore(const <int>[
-        Lm.leftShoulder,
-        Lm.leftHip,
-        Lm.leftKnee,
-        Lm.leftAnkle,
-      ]) >=
-      sideScore(const <int>[
-        Lm.rightShoulder,
-        Lm.rightHip,
-        Lm.rightKnee,
-        Lm.rightAnkle,
-      ]);
-  final int shI = nearLeft ? Lm.leftShoulder : Lm.rightShoulder;
-  final int elI = nearLeft ? Lm.leftElbow : Lm.rightElbow;
-  final int wrI = nearLeft ? Lm.leftWrist : Lm.rightWrist;
-  final int hipI = nearLeft ? Lm.leftHip : Lm.rightHip;
-  final int knI = nearLeft ? Lm.leftKnee : Lm.rightKnee;
-  final int anI = nearLeft ? Lm.leftAnkle : Lm.rightAnkle;
+  final bool leftNear = nearLeft ?? cameraLeftSideLead(f) >= 0;
+  final int shI = leftNear ? Lm.leftShoulder : Lm.rightShoulder;
+  final int elI = leftNear ? Lm.leftElbow : Lm.rightElbow;
+  final int wrI = leftNear ? Lm.leftWrist : Lm.rightWrist;
+  final int hipI = leftNear ? Lm.leftHip : Lm.rightHip;
+  final int knI = leftNear ? Lm.leftKnee : Lm.rightKnee;
+  final int anI = leftNear ? Lm.leftAnkle : Lm.rightAnkle;
 
   final Map<String, double> out = <String, double>{
     CameraFeature.facing: facing,
